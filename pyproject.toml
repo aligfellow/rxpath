@@ -35,7 +35,7 @@ viz = ["plotprofile>=2.0.0", "xyzrender>=0.3"]
 rxpath = "rxpath.cli:main"
 
 [project.urls]
-homepage = "https://github.com/aligfellow/rxpath"
+homepage = "https://github.com/jensengroup/rxpath"
 
 [tool.setuptools.packages.find]
 where = ["src"]
