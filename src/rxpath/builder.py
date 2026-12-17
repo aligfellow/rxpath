@@ -12,7 +12,7 @@ import numpy as np
 import rxembed
 from rdkit import Chem
 
-from rxts.mapping import (
+from rxpath.mapping import (
     _normalise_pairs,
     _select_mapping,
     _validate_bonds,
@@ -20,8 +20,8 @@ from rxts.mapping import (
     reaction_bonds,
     split_reaction_smiles,
 )
-from rxts.structure import Geometry
-from rxts.utils import (
+from rxpath.structure import Geometry
+from rxpath.utils import (
     FROM_COORDINATES,
     _validate_declared_context,
     _worker_count,
@@ -110,7 +110,7 @@ class PreparedReaction:
                 n_cores=self.n_cores,
                 mapping=list(self.mapping),
                 endpoint_identity=self.endpoint_identity,
-                origin=f"rxts prepared {side} endpoint",
+                origin=f"rxpath prepared {side} endpoint",
             ).to_atoms()
             for side, mol in (("reactant", self.reactant), ("product", self.product))
         )
@@ -193,7 +193,7 @@ def select_metal_state(graph, geometry=None):
 
 
 def _mapped(mol, maps):
-    """Return a copy of an endpoint species or graph whose atom maps pin rxts's mapping."""
+    """Return a copy of an endpoint species or graph whose atom maps pin rxpath's mapping."""
     out = Chem.Mol(mol)
     Chem.GetSymmSSSR(out)  # combined fragments carry no ring info
     for atom, number in zip(out.GetAtoms(), maps, strict=True):

@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -497,8 +497,8 @@ wheels = [
 
 [[package]]
 name = "gfnff"
-version = "0.3.1"
-source = { git = "https://github.com/aligfellow/gfnff?rev=cda6e5976627b93bfb56eb543aafda91a6252d22#cda6e5976627b93bfb56eb543aafda91a6252d22" }
+version = "0.3.2"
+source = { git = "https://github.com/pprcht/gfnff#4e6131fff8f29da89d7065b0257b68fcdaf3ee4f" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -1460,8 +1460,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "rxts"
-version = "0.2.0"
+name = "rxpath"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "ase" },
@@ -1496,7 +1496,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "ase", specifier = ">=3.22" },
-    { name = "gfnff", marker = "extra == 'ff'", git = "https://github.com/aligfellow/gfnff?rev=cda6e5976627b93bfb56eb543aafda91a6252d22" },
+    { name = "gfnff", marker = "extra == 'ff'", git = "https://github.com/pprcht/gfnff" },
     { name = "networkx", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "pillow" },

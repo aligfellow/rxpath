@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from rdkit import Chem
 
-from rxts import gfnff
+from rxpath import gfnff
 
 
 def test_set_gfnff_adds_checkout_to_path(monkeypatch, tmp_path):
@@ -133,7 +133,7 @@ def test_graph_field_matches_perception_for_eta2():
     """
     from importlib import import_module
 
-    from rxts.utils import perceived_bonds, with_conformer
+    from rxpath.utils import perceived_bonds, with_conformer
 
     mol = with_conformer(Chem.AddHs(Chem.MolFromSmiles(_ETA2_SMILES)), np.array(_ETA2_XYZ))
     assert perceived_bonds(mol) == {tuple(sorted((b.GetBeginAtomIdx(), b.GetEndAtomIdx()))) for b in mol.GetBonds()}

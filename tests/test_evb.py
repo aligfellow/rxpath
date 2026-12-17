@@ -10,8 +10,8 @@ import pytest
 from rdkit import Chem
 from rdkit.Chem import AllChem, rdDistGeom, rdForceFieldHelpers, rdMolTransforms
 
-from rxts import evb
-from rxts.evb import (
+from rxpath import evb
+from rxpath.evb import (
     CONFORMER_K,
     THRESHOLD,
     GFNFFPotential,
@@ -198,7 +198,7 @@ def test_gfnff_interpolates_and_reports_endpoints():
 
 
 def test_gfnff_overflow_rejected():
-    from rxts.gfnff import UNUSABLE
+    from rxpath.gfnff import UNUSABLE
 
     pot = _fake_gfnff()
     pot.rea.energy_grad = lambda x: (UNUSABLE, np.zeros_like(x))
@@ -273,7 +273,7 @@ def test_trans_angle_limit_and_singular_errors():
 
 
 def test_metal_guidance_changes_sampling_only():
-    from rxts.ff import TransitionStateGuesser
+    from rxpath.ff import TransitionStateGuesser
 
     pot = _fake_gfnff()
     guesser = TransitionStateGuesser()
@@ -357,7 +357,7 @@ def _veloxchem_dynamic_bond_target(lam, eq_a, eq_b, p):
 
 
 def test_restraint_schedule_matches_veloxchem():
-    # A breaking C-Cl, a forming C-I and one O-H of a proton relay, with rxts contact distances.
+    # A breaking C-Cl, a forming C-I and one O-H of a proton relay, with rxpath contact distances.
     bond = {(0, 1): ("rea", 300.0, 1.79), (2, 3): ("pro", 250.0, 2.14), (4, 5): ("rea", 500.0, 0.97)}
     contact = {(0, 1): 3.55, (2, 3): 3.96, (4, 5): 2.72}
 
@@ -438,7 +438,7 @@ def test_morse_curvature_matches_harmonic():
 
 def test_gfnff_free_length_uses_vdw_radii(monkeypatch):
     """C-H: RDKit's 2.900 A radius sum, versus VeloxChem's measured 3.025 A sigma mean."""
-    from rxts import gfnff
+    from rxpath import gfnff
 
     monkeypatch.setattr(gfnff, "GFNFF", lambda mol, **kwargs: _Analytic(1.0))
     mol = Chem.AddHs(Chem.MolFromSmiles("C"))

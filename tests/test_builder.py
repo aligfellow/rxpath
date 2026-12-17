@@ -9,16 +9,16 @@ import pytest
 import rxembed
 from rdkit import Chem
 
-import rxts
-from rxts import builder, gfnff, mapping, scoring, utils
-from rxts.builder import (
+import rxpath
+from rxpath import builder, gfnff, mapping, scoring, utils
+from rxpath.builder import (
     _check_same_atoms,
     prepare_endpoints,
     select_metal_state,
 )
-from rxts.evb import mmff_can_type
-from rxts.mapping import bond_set, invert, parse_smiles
-from rxts.utils import metal_atoms, mol_from_xyz, perceived_bonds, require_topology
+from rxpath.evb import mmff_can_type
+from rxpath.mapping import bond_set, invert, parse_smiles
+from rxpath.utils import metal_atoms, mol_from_xyz, perceived_bonds, require_topology
 
 
 def test_metal_atoms_finds_the_transition_metal():
@@ -66,10 +66,10 @@ def test_a_geometry_claims_no_implicit_hydrogens():
 
 @pytest.mark.skipif(not gfnff.in_process_available(), reason="charged fragments need linked GFN-FF")
 def test_gfnff_substitution_has_backside_attack():
-    import rxts
-    from rxts.utils import angle
+    import rxpath
+    from rxpath.utils import angle
 
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1, n_conformers=4, n_embed=0)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1, n_conformers=4, n_embed=0)
     path = guesser.find_transition_state("[I-].O=c1ccc2ccc(OCCCCCl)cc2[nH]1>>O=c1ccc2ccc(OCCCCI)cc2[nH]1.[Cl-]")
 
     x = path.guess().positions
@@ -139,7 +139,7 @@ def test_wrapper_samples_the_same_pairs_as_direct_preparation(monkeypatch):
     }
 
     direct = prepare_endpoints(*inputs, **options)
-    wrapped = rxts.TransitionStateGuesser(**options).prepare_endpoints(*inputs)
+    wrapped = rxpath.TransitionStateGuesser(**options).prepare_endpoints(*inputs)
 
     assert direct.mapping == wrapped.mapping == options["mapping"]
     assert direct.forming_bonds == wrapped.forming_bonds
@@ -155,9 +155,9 @@ def test_wrapper_samples_the_same_pairs_as_direct_preparation(monkeypatch):
     assert direct.reactant.GetNumConformers() == direct.product.GetNumConformers() == 2
     endpoints = direct.endpoints
     assert all(image.calc is None for image in endpoints)
-    assert all(image.info["rxts"]["mapping"] == direct.mapping for image in endpoints)
+    assert all(image.info["rxpath"]["mapping"] == direct.mapping for image in endpoints)
     np.testing.assert_array_equal(endpoints[0].positions, direct.reactant.GetConformer().GetPositions())
-    endpoints[0].info["rxts"]["mapping"][0] = 2
+    endpoints[0].info["rxpath"]["mapping"][0] = 2
     assert direct.mapping == list(range(reactant.GetNumAtoms()))
 
 
@@ -279,7 +279,7 @@ def test_native_selection_rejects_inconsistent_conformers():
 
 def test_declared_mol_gets_its_hydrogens_on_its_conformer():
     """Hydrogens are placed before mapping, so the selected species and the mapped graph share atoms."""
-    from rxts.utils import with_conformer
+    from rxpath.utils import with_conformer
 
     coords = np.array([[2.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 2.3, 0.0]])
     graph = with_conformer(Chem.MolFromSmiles("[NH3]->[Pd+2]<-[Cl-]"), coords)
@@ -407,7 +407,7 @@ def test_coembedding_budget_retains_pairing_and_accepts_fewer(monkeypatch):
 
     monkeypatch.setattr(rx, "coembed", fewer)
     sources = (_BETA_R, _BETA_P)  # mapped, so the maps the pairs carry back are checked too
-    prepared = rxts.TransitionStateGuesser(multiplicity=1, n_conformers=4, n_cores=1).prepare_endpoints(*sources)
+    prepared = rxpath.TransitionStateGuesser(multiplicity=1, n_conformers=4, n_cores=1).prepare_endpoints(*sources)
     assert prepared.reactant.GetNumConformers() == prepared.product.GetNumConformers() == len(seen)
     for i, pair in enumerate(seen):
         for mol, expected in zip((prepared.reactant, prepared.product), pair, strict=True):
@@ -468,11 +468,11 @@ def test_paths_accept_native_coembeds_with_the_same_result_type(monkeypatch):
     n_pairs = 3
     pairs = builder.rxembed.coembed("CBr.[Cl-]>>CCl.[Br-]", n=n_pairs, seed=0xF00D, threads=1)
     monkeypatch.setattr(builder.rxembed, "coembed", lambda *a, **k: pytest.fail("rebuilt a supplied batch"))
-    guesser = rxts.TransitionStateGuesser(engine="mmff", multiplicity=1, n_conformers=1, n_lambda=3, n_embed=0)
+    guesser = rxpath.TransitionStateGuesser(engine="mmff", multiplicity=1, n_conformers=1, n_lambda=3, n_embed=0)
     paths = guesser.paths(pairs)
-    assert isinstance(paths, rxts.ReactionPaths)
+    assert isinstance(paths, rxpath.ReactionPaths)
     assert len(paths) == len(pairs) == n_pairs
-    assert all(isinstance(path, rxts.ReactionPath) and len(path.frames) == 3 for path in paths)
+    assert all(isinstance(path, rxpath.ReactionPath) and len(path.frames) == 3 for path in paths)
     for path, pair in zip(paths, pairs, strict=True):
         np.testing.assert_array_equal(
             path.reactant.GetConformer().GetPositions(), pair.reactant.mol.GetConformer().GetPositions()
@@ -490,7 +490,7 @@ def test_invalid_pair_budget_fails_before_embedding(monkeypatch, budget):
 
 
 def test_selected_isomers_are_coembedded(monkeypatch):
-    """User-selected, unmapped species co-embed in rxts's order and keep their selected states."""
+    """User-selected, unmapped species co-embed in rxpath's order and keep their selected states."""
     rx = builder.rxembed
     _forbid(monkeypatch, "minimize")
     isomers = [rx.isomers(Chem.AddHs(rx.parse_smiles(s, remove_hs=False))).select() for s in (_BETA_R, _BETA_P)]
@@ -512,7 +512,7 @@ def test_selected_isomers_are_coembedded(monkeypatch):
 
 @pytest.mark.skipif(not gfnff.in_process_available(), reason="metal scans need linked GFN-FF")
 def test_multiple_metal_pairs_keep_a_continuous_reaction_path():
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1, n_conformers=2, n_embed=4)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1, n_conformers=2, n_embed=4)
     paths = guesser.paths(_BETA_R, _BETA_P)
     path = paths.best()
     assert len(paths) == 2
@@ -538,7 +538,7 @@ def test_multiple_metal_pairs_keep_a_continuous_reaction_path():
 def test_one_supplied_endpoint_samples_its_species(placed, metal):
     import rxembed as rx
 
-    from rxts.utils import with_conformer
+    from rxpath.utils import with_conformer
 
     if metal:
         states = rx.isomers("N->[Pd+2](<-[Cl-])(<-[Cl-])<-N", geometry="SPL")

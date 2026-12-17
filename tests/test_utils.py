@@ -10,9 +10,9 @@ from ase import Atoms
 from rdkit import Chem
 from rdkit.Chem import rdMolTransforms
 
-from rxts import utils as parallel
-from rxts.mapping import parse_smiles
-from rxts.utils import (
+from rxpath import utils as parallel
+from rxpath.mapping import parse_smiles
+from rxpath.utils import (
     _bounded_map,
     _worker_count,
     align_frames,

@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import rxts
-from rxts.draw import _sketch, draw_mechanisms
-from rxts.mapping import _mechanism_mols
+import rxpath
+from rxpath.draw import _sketch, draw_mechanisms
+from rxpath.mapping import _mechanism_mols
 
 
 def test_draws_one_panel_per_mechanism():
@@ -55,7 +55,7 @@ def test_draw_endpoint_structures():
 def test_drawing_preserves_endpoint_bonds():
     from math import cos, pi, sin
 
-    from rxts.utils import mol_from_xyz
+    from rxpath.utils import mol_from_xyz
 
     rows = [
         f"{el} {r * cos(k * pi / 3):.3f} {r * sin(k * pi / 3):.3f} 0.0"
@@ -70,7 +70,7 @@ def test_drawing_preserves_endpoint_bonds():
 
 def test_drawing_colors_bonds_by_fate():
     "Check every changing bond is highlighted in its forming or breaking color."
-    from rxts.draw import _BREAKING, _FORMING
+    from rxpath.draw import _BREAKING, _FORMING
 
     rea, _, mech = next(_mechanism_mols("CC(=O)OC.O>>CC(=O)O.CO", add_relay="O"))
     mol, bonds, colours = _sketch(rea, mech)
@@ -102,24 +102,24 @@ def test_plain_smiles_is_refused():
 @pytest.fixture(scope="module")
 def sn2():
     """A five-point force-field scan of `CH3Br + Cl-`: the smallest path with two reactive bonds."""
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
     tsg.n_lambda = 5
     return tsg.find_transition_state(["C[Br]", "[Cl-]"], ["C[Cl]", "[Br-]"])
 
 
 def test_plot_labels_match_surfaces(sn2):
-    energies = rxts.draw.profile_data(sn2)
+    energies = rxpath.draw.profile_data(sn2)
     assert list(energies) == ["MMFF94 (scan)"], "an unscored path must offer exactly one curve, named for it"
     assert energies["MMFF94 (scan)"] == [pytest.approx(v) for v in sn2.ff_energies]
 
     # Distinct profiles ensure each label carries its own surface's values.
     scored = SimpleNamespace(engine="mmff", ff_energies=[0.0, 5.0], qm_energies=[0.0, 9.0], qm_label="GFN2")
-    curves = rxts.draw.profile_data(scored)
+    curves = rxpath.draw.profile_data(scored)
     assert list(curves) == ["MMFF94 (scan)", "GFN2 (single points)"], "one curve per surface, each named for it"
     assert curves["GFN2 (single points)"] == [0.0, 9.0], "the QM label must carry the QM numbers"
     assert curves["MMFF94 (scan)"] == [0.0, 5.0]
 
-    bonds = rxts.draw.bond_data(sn2)
+    bonds = rxpath.draw.bond_data(sn2)
     assert sorted(bonds) == ["C0-Br1 (breaking)", "C0-Cl5 (forming)"]
     assert bonds["C0-Br1 (breaking)"][-1] > bonds["C0-Br1 (breaking)"][0]
     assert all(len(series) == len(sn2.frames) for series in bonds.values())

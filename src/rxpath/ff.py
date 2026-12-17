@@ -16,10 +16,10 @@ from ase import Atoms
 from ase.calculators.calculator import Calculator, all_changes
 from ase.optimize import LBFGS
 
-from rxts import scoring
-from rxts.builder import PreparedReaction
-from rxts.builder import prepare_endpoints as _prepare_endpoints
-from rxts.evb import (
+from rxpath import scoring
+from rxpath.builder import PreparedReaction
+from rxpath.builder import prepare_endpoints as _prepare_endpoints
+from rxpath.evb import (
     _METAL_ANGLE_K,
     _MORSE_D,
     _SOFT_CORE_FRACTION,
@@ -31,11 +31,11 @@ from rxts.evb import (
     mmff_can_type,
     untypeable_fragments,
 )
-from rxts.gfnff import in_process_available
-from rxts.mapping import bond_set
-from rxts.scoring import CalculatorMethod
-from rxts.structure import ReactionPath, ReactionPaths, _frame, method_label
-from rxts.utils import (
+from rxpath.gfnff import in_process_available
+from rxpath.mapping import bond_set
+from rxpath.scoring import CalculatorMethod
+from rxpath.structure import ReactionPath, ReactionPaths, _frame, method_label
+from rxpath.utils import (
     _worker_count,
     align_frames,
     default_cores,
@@ -47,7 +47,7 @@ from rxts.utils import (
     to_atoms,
     with_conformer,
 )
-from rxts.xtb import EV_PER_KCAL, METHODS
+from rxpath.xtb import EV_PER_KCAL, METHODS
 
 if TYPE_CHECKING:  # annotations only
     from collections.abc import Sequence
@@ -57,7 +57,7 @@ if TYPE_CHECKING:  # annotations only
 
 logger = logging.getLogger(__name__)
 
-_package_logger = logging.getLogger("rxts")
+_package_logger = logging.getLogger("rxpath")
 
 
 def set_verbose(verbose: bool = True) -> None:

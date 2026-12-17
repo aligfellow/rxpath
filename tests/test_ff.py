@@ -12,11 +12,11 @@ import pytest
 import rxembed
 from rdkit import Chem
 
-import rxts
-from rxts import builder, ff
-from rxts.ff import embed_candidates, metal_core
-from rxts.mapping import parse_smiles
-from rxts.utils import mol_from_xyz, set_positions
+import rxpath
+from rxpath import builder, ff
+from rxpath.ff import embed_candidates, metal_core
+from rxpath.mapping import parse_smiles
+from rxpath.utils import mol_from_xyz, set_positions
 
 
 class _StopError(Exception):
@@ -25,10 +25,10 @@ class _StopError(Exception):
 
 @pytest.mark.parametrize("stop", [None, KeyboardInterrupt])
 def test_all_endpoint_pairs_scan_on_one_frozen_potential(monkeypatch, stop):
-    from rxts.structure import Frame
-    from rxts.utils import with_conformer
+    from rxpath.structure import Frame
+    from rxpath.utils import with_conformer
 
-    prepared = rxts.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1)
+    prepared = rxpath.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1)
     markers = (0.0, 1.0, 2.0)
     rea, pro = Chem.Mol(prepared.reactant), Chem.Mol(prepared.product)
     for mol in (rea, pro):
@@ -58,12 +58,12 @@ def test_all_endpoint_pairs_scan_on_one_frozen_potential(monkeypatch, stop):
 
     monkeypatch.setattr(ff.TransitionStateGuesser, "_build_potential", build)
     monkeypatch.setattr(ff.TransitionStateGuesser, "_scan", scan)
-    guesser = rxts.TransitionStateGuesser(engine="mmff", n_embed=0)
+    guesser = rxpath.TransitionStateGuesser(engine="mmff", n_embed=0)
     if stop is not None:
         with pytest.raises(stop, match="second path") as caught:
             guesser.paths(prepared)
         paths = caught.value.candidate_paths
-        assert isinstance(paths, rxts.ReactionPaths)
+        assert isinstance(paths, rxpath.ReactionPaths)
         assert len(paths) == 1
         assert scans == [0, 1]
         assert len(builds) == 1
@@ -83,8 +83,8 @@ def test_all_endpoint_pairs_scan_on_one_frozen_potential(monkeypatch, stop):
 def test_physical_scoring_selects_between_complete_paths():
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts.structure import Frame
-    from rxts.utils import with_conformer
+    from rxpath.structure import Frame
+    from rxpath.utils import with_conformer
 
     class DistanceEnergy(Calculator):
         implemented_properties = ("energy",)
@@ -104,8 +104,8 @@ def test_physical_scoring_selects_between_complete_paths():
             ]
         )
     mol = with_conformer(Chem.MolFromSmiles("[H][H]"), frames[0][0].positions)
-    paths = rxts.ReactionPaths(
-        rxts.ReactionPath(
+    paths = rxpath.ReactionPaths(
+        rxpath.ReactionPath(
             frames=fs,
             reactant=mol,
             product=mol,
@@ -135,18 +135,18 @@ def test_physical_scoring_selects_between_complete_paths():
 
 
 def test_invalid_prepared_pair_counts_fail_before_build(monkeypatch):
-    prepared = rxts.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1)
+    prepared = rxpath.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1)
     pro = Chem.Mol(prepared.product)
     pro.AddConformer(pro.GetConformer(), assignId=True)
     monkeypatch.setattr(ff.TransitionStateGuesser, "_build_potential", lambda *a, **k: pytest.fail("built FF"))
     with pytest.raises(ValueError, match="paired conformers"):
-        rxts.ff.interpolate(replace(prepared, product=pro), engine="mmff")
+        rxpath.ff.interpolate(replace(prepared, product=pro), engine="mmff")
 
 
 @pytest.mark.parametrize(("invalid_role", "linked"), [("reactant", False), ("product", False), ("product", True)])
 def test_gfnff_validates_topology_before_build(monkeypatch, invalid_role, linked):
     """The xtb subprocess perceives bonds, so a stretched endpoint is refused; the linked library takes the graph."""
-    from rxts.utils import mol_from_xyz
+    from rxpath.utils import mol_from_xyz
 
     geometry = """5
 Pd complex
@@ -168,7 +168,7 @@ Cl  0.000 -2.300  0.000
         raise _StopError
 
     monkeypatch.setattr(ff, "GFNFFPotential", built)
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", multiplicity=1)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", multiplicity=1)
     with pytest.raises(_StopError if linked else ValueError, match=None if linked else "does not have the bonding"):
         guesser._build_potential("gfnff", reactant, product, [(0, 1)], [], charge=0)
 
@@ -176,7 +176,7 @@ Cl  0.000 -2.300  0.000
 def test_native_endpoints_are_prepared_once(monkeypatch):
     from rdkit import Chem
 
-    guesser = rxts.TransitionStateGuesser(engine="mmff", multiplicity=1, n_lambda=3, n_cores=1, n_conformers=1)
+    guesser = rxpath.TransitionStateGuesser(engine="mmff", multiplicity=1, n_lambda=3, n_cores=1, n_conformers=1)
     reference = guesser.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]")
     native = (Chem.Mol(reference.reactant), Chem.Mol(reference.product))
     guesser.mapping = list(range(reference.reactant.GetNumAtoms()))
@@ -185,7 +185,7 @@ def test_native_endpoints_are_prepared_once(monkeypatch):
         pytest.fail("selected endpoints were remapped or rebuilt")
 
     prepared = guesser.prepare_endpoints(*native)
-    assert isinstance(prepared, rxts.PreparedReaction)
+    assert isinstance(prepared, rxpath.PreparedReaction)
     assert prepared.forming_bonds == reference.forming_bonds
     assert prepared.breaking_bonds == reference.breaking_bonds
     before = [mol.GetConformer().GetPositions().copy() for mol in (prepared.reactant, prepared.product)]
@@ -199,7 +199,7 @@ def test_native_endpoints_are_prepared_once(monkeypatch):
         return build_potential(self, **kwargs)
 
     monkeypatch.setattr(ff.TransitionStateGuesser, "_build_potential", capture_build)
-    path = rxts.ff.interpolate(prepared, engine="mmff", n_lambda=3, n_embed=0)
+    path = rxpath.ff.interpolate(prepared, engine="mmff", n_lambda=3, n_embed=0)
     assert len(path.frames) == 3
     assert path.mapping == prepared.mapping
     assert path.solvent == prepared.solvent
@@ -211,13 +211,13 @@ def test_native_endpoints_are_prepared_once(monkeypatch):
     with pytest.raises(ValueError, match="omit product"):
         guesser.find_transition_state(prepared, native[1])
     with pytest.raises(ValueError, match="charge is fixed by prepare"):
-        rxts.ff.interpolate(prepared, engine="mmff", n_lambda=3, charge=1)
+        rxpath.ff.interpolate(prepared, engine="mmff", n_lambda=3, charge=1)
     with pytest.raises(TypeError, match=r"n_conformers.*endpoint options"):
-        rxts.ff.interpolate(prepared, engine="mmff", n_conformers=8)
+        rxpath.ff.interpolate(prepared, engine="mmff", n_conformers=8)
 
 
 def test_reaction_smiles_scan():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
     tsg.n_lambda = 5
     path = tsg.find_transition_state("C[Br].[Cl-]>>C[Cl].[Br-]")
     np.testing.assert_array_equal([frame.lam for frame in path.frames], np.linspace(0.0, 1.0, 5))
@@ -227,13 +227,13 @@ def test_reaction_smiles_scan():
 
 
 def test_mmff_rejects_missing_parameters():
-    tsg = rxts.TransitionStateGuesser(engine="mmff", multiplicity=1)
+    tsg = rxpath.TransitionStateGuesser(engine="mmff", multiplicity=1)
     with pytest.raises(ValueError, match=r"MMFF94 cannot assign parameters"):
         tsg.find_transition_state("CCCCCl.[I-]>>CCCCI.[Cl-]")
 
 
 def test_auto_engine_selection():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1)
 
     iodide = rxembed.embed(parse_smiles("CCCCCl.[I-]"), n=1, seed=0xF00D, threads=1).mol
     assert tsg._choose_engine(iodide, iodide) == "gfnff"
@@ -243,7 +243,7 @@ def test_auto_engine_selection():
 
 
 def test_unknown_engine():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1)
     tsg.engine = "uff"
     with pytest.raises(ValueError, match="Unknown engine"):
         tsg.find_transition_state("C[Br].[Cl-]>>C[Cl].[Br-]")
@@ -278,8 +278,8 @@ def test_guesser_passes_named_bonds_to_mapper(monkeypatch):
         seen.append((breaking_bonds, forming_bonds))
         raise _StopError
 
-    monkeypatch.setattr(rxts.mapping, "map_reaction", spy)
-    guesser = rxts.TransitionStateGuesser(
+    monkeypatch.setattr(rxpath.mapping, "map_reaction", spy)
+    guesser = rxpath.TransitionStateGuesser(
         engine="auto", multiplicity=1, charge=0, forming_bonds=[(0, 5)], breaking_bonds=[(0, 4)]
     )
 
@@ -301,8 +301,8 @@ def test_guesser_passes_named_bonds_to_mapper(monkeypatch):
 
 
 def test_peak_conformer_is_held_across_path(monkeypatch):
-    from rxts.ff import TransitionStateGuesser
-    from rxts.structure import Frame
+    from rxpath.ff import TransitionStateGuesser
+    from rxpath.structure import Frame
 
     tsg = TransitionStateGuesser(engine="auto", multiplicity=1)
     tsg.n_embed, tsg.embed_window = 1, 0
@@ -338,9 +338,9 @@ def test_peak_conformer_is_held_across_path(monkeypatch):
 
 
 def test_default_peak_search_reembeds_and_anchors(monkeypatch):
-    from rxts.structure import Frame
+    from rxpath.structure import Frame
 
-    guesser = rxts.TransitionStateGuesser()
+    guesser = rxpath.TransitionStateGuesser()
     calls, anchored = [], []
     monkeypatch.setattr(ff, "embed_candidates", lambda **kwargs: calls.append(kwargs) or [kwargs["x"]])
     monkeypatch.setattr(guesser, "_minimize", lambda pot, x, lam: np.asarray(x))
@@ -411,12 +411,12 @@ _ACCEPTED_SETTINGS = [
 def test_invalid_settings_fail_at_init():
     for setting, name in _REFUSED_SETTINGS:
         with pytest.raises(ValueError, match=name):
-            rxts.TransitionStateGuesser(**setting)
+            rxpath.TransitionStateGuesser(**setting)
 
 
 def test_configuration_error_lists_bad_fields():
     with pytest.raises(ValueError, match="cannot run with these settings") as excinfo:
-        rxts.TransitionStateGuesser(n_lambda=0, engine="mmf", n_cores=-4)
+        rxpath.TransitionStateGuesser(n_lambda=0, engine="mmf", n_cores=-4)
     message = str(excinfo.value)
     for field_name in ("n_lambda", "engine", "n_cores"):
         assert field_name in message
@@ -426,7 +426,7 @@ def test_configuration_error_lists_bad_fields():
 def test_valid_settings():
     """Valid values, including disabled terms and opt-in samplers, remain unchanged."""
     for setting in _ACCEPTED_SETTINGS:
-        guesser = rxts.TransitionStateGuesser(**setting)
+        guesser = rxpath.TransitionStateGuesser(**setting)
         assert all(getattr(guesser, field) == value for field, value in setting.items()), (
             f"__post_init__ rewrote {setting!r}; it checks, it must not coerce"
         )
@@ -452,8 +452,10 @@ def test_external_conformer_selection(reverse, isotope):
         contexts.append(context)
         return PositionEnergy()
 
-    method = rxts.CalculatorMethod("candidate position", factory)
-    guesser = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, embed_score=method, n_cores=1, solvent="water")
+    method = rxpath.CalculatorMethod("candidate position", factory)
+    guesser = rxpath.TransitionStateGuesser(
+        engine="auto", multiplicity=1, embed_score=method, n_cores=1, solvent="water"
+    )
     from rdkit import Chem
 
     mol = Chem.MolFromXYZBlock("1\n\nH 0 0 0\n")
@@ -492,7 +494,7 @@ def test_conformer_calculator_rejects_parallel_use():
     from ase.calculators.lj import LennardJones
 
     provider = LennardJones()
-    guesser = rxts.TransitionStateGuesser(multiplicity=1, embed_score=provider, n_cores=2)
+    guesser = rxpath.TransitionStateGuesser(multiplicity=1, embed_score=provider, n_cores=2)
     mol = Chem.MolFromXYZBlock("1\n\nH 0 0 0\n")
     candidates = [np.zeros((1, 3))]
     pot = SimpleNamespace(energy=lambda x, lam: (0.0, None))
@@ -514,8 +516,8 @@ def test_failed_conformer_score_keeps_evidence():
                 raise RuntimeError("physical evaluation failed")
             self.results = {"energy": x}
 
-    method = rxts.CalculatorMethod("failing candidate energy", calculator=FailingEnergy())
-    guesser = rxts.TransitionStateGuesser(multiplicity=1, embed_score=method, n_cores=1)
+    method = rxpath.CalculatorMethod("failing candidate energy", calculator=FailingEnergy())
+    guesser = rxpath.TransitionStateGuesser(multiplicity=1, embed_score=method, n_cores=1)
     from rdkit import Chem
 
     mol = Chem.MolFromXYZBlock("1\n\nH 0 0 0\n")
@@ -542,8 +544,8 @@ def test_failed_conformer_score_keeps_evidence():
 def test_path_selection_evidence(monkeypatch, termination):
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts.structure import Frame
-    from rxts.utils import with_conformer
+    from rxpath.structure import Frame
+    from rxpath.utils import with_conformer
 
     class StateEnergy(Calculator):
         implemented_properties = ("energy",)
@@ -560,7 +562,7 @@ def test_path_selection_evidence(monkeypatch, termination):
 
     mol = with_conformer(Chem.MolFromSmiles("[H:11][H:29].[H+:41]"), np.zeros((3, 3)))
     candidates = [np.array([[r, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 1.2, 0.0]]) for r in (1.4, 1.7)]
-    prepared = rxts.PreparedReaction(
+    prepared = rxpath.PreparedReaction(
         reactant=mol,
         product=Chem.Mol(mol),
         forming_bonds=[],
@@ -587,7 +589,7 @@ def test_path_selection_evidence(monkeypatch, termination):
     monkeypatch.setattr(ff.TransitionStateGuesser, "_build_potential", lambda *args, **kwargs: pot)
     monkeypatch.setattr(ff.TransitionStateGuesser, "_scan", scan)
     provider = StateEnergy()
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", n_lambda=3, n_embed=1, embed_score=provider)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", n_lambda=3, n_embed=1, embed_score=provider)
     if termination == "success":
         path = guesser.find_transition_state(prepared)
         failures = path.sampling_failures
@@ -627,9 +629,9 @@ def test_path_selection_evidence(monkeypatch, termination):
 
 
 def test_minimizer_failure_keeps_last_state(monkeypatch):
-    from rxts.xtb import EV_PER_KCAL
+    from rxpath.xtb import EV_PER_KCAL
 
-    tsg = rxts.TransitionStateGuesser()
+    tsg = rxpath.TransitionStateGuesser()
     gradient = np.arange(6.0).reshape(2, 3)
     tsg._energy_grad = lambda pot, x, lam: (3.0, gradient)
     calls = {}
@@ -658,9 +660,9 @@ def test_minimizer_failure_keeps_last_state(monkeypatch):
 
 
 def test_failed_embed_relaxation_keeps_evidence(monkeypatch):
-    from rxts.structure import Frame
+    from rxpath.structure import Frame
 
-    tsg = rxts.TransitionStateGuesser(engine="gfnff", n_embed=2, multiplicity=1)
+    tsg = rxpath.TransitionStateGuesser(engine="gfnff", n_embed=2, multiplicity=1)
     bad, good = np.full((2, 3), 10.0), np.full((2, 3), 20.0)
     monkeypatch.setattr(ff, "embed_candidates", lambda **kwargs: [bad, good])
 
@@ -698,7 +700,7 @@ def test_failed_embed_relaxation_keeps_evidence(monkeypatch):
 
 
 def test_empty_peak_sampling_retains_path(monkeypatch):
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_embed=1, embed_window=1)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_embed=1, embed_window=1)
     frames = [SimpleNamespace(energy=energy, lam=lam) for energy, lam in ((0, 0), (1, 0.5), (0, 1))]
     monkeypatch.setattr(tsg, "_conformer_scan", lambda **kwargs: (0, 0.0))
     with pytest.warns(RuntimeWarning, match="no candidates.*retained"):
@@ -710,7 +712,7 @@ def test_empty_peak_sampling_retains_path(monkeypatch):
 
 @pytest.mark.parametrize("settings", [{"n_embed": 0}, {"n_embed": 2, "peak_anchored": False}])
 def test_peak_scoring_requires_sampling(monkeypatch, settings):
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", embed_score="gxtb", multiplicity=1, **settings)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", embed_score="gxtb", multiplicity=1, **settings)
     monkeypatch.setattr(guesser, "prepare_endpoints", lambda *args: pytest.fail("inactive scorer reached builder"))
     with pytest.raises(ValueError, match="embed_score requires n_embed > 0 and peak_anchored=True"):
         guesser.find_transition_state("CBr.[Cl-]>>CCl.[Br-]")
@@ -718,21 +720,21 @@ def test_peak_scoring_requires_sampling(monkeypatch, settings):
 
 @pytest.mark.parametrize("case", ["constraint_index", "torsional_scoring"])
 def test_invalid_prepared_request_skips_ff_build(monkeypatch, case):
-    prepared = rxts.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1, n_cores=1)
+    prepared = rxpath.prepare_endpoints("CBr.[Cl-]>>CCl.[Br-]", multiplicity=1, n_cores=1)
     settings = {"constraints": {(0, prepared.reactant.GetNumAtoms()): 1.0}}
     message = "constraints must use atom indices"
     if case == "torsional_scoring":
         prepared = replace(prepared, forming_bonds=[], breaking_bonds=[])
         settings = {"embed_score": "gxtb"}
         message = "embed_score requires changing bonds"
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", **settings)
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", **settings)
     monkeypatch.setattr(ff.TransitionStateGuesser, "_build_potential", lambda *a, **kw: pytest.fail("built FF"))
     with pytest.raises(ValueError, match=message):
         guesser.find_transition_state(prepared)
 
 
 def test_empty_anchor_refuses_selection(monkeypatch):
-    guesser = rxts.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_lambda=2, n_embed=1, embed_score="gxtb")
+    guesser = rxpath.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_lambda=2, n_embed=1, embed_score="gxtb")
     frames = [SimpleNamespace(energy=energy, lam=lam, positions=np.zeros((1, 3))) for energy, lam in ((1, 0), (0, 1))]
     monkeypatch.setattr(guesser, "_conformer_scan", lambda **kwargs: (1, 0.0))
     monkeypatch.setattr(guesser, "_embed_minimised", lambda *args: [])
@@ -741,21 +743,21 @@ def test_empty_anchor_refuses_selection(monkeypatch):
 
 
 def test_verbose_shows_progress_once(capsys):
-    logger = logging.getLogger("rxts")
+    logger = logging.getLogger("rxpath")
     level, handlers, propagate = logger.level, logger.handlers[:], logger.propagate
     logger.handlers.clear()
     logger.propagate = True
     try:
-        rxts.set_verbose()
+        rxpath.set_verbose()
         logger.info("lambda E_reactant E_product V")
         assert capsys.readouterr().out == "lambda E_reactant E_product V\n"
         assert logger.propagate is False
         before = logger.handlers[:]
-        rxts.set_verbose()
+        rxpath.set_verbose()
         assert logger.level == logging.INFO
-        rxts.set_verbose(False)
+        rxpath.set_verbose(False)
         assert logger.level == logging.WARNING
-        rxts.set_verbose()
+        rxpath.set_verbose()
         assert logger.level == logging.INFO
         assert logger.handlers == before
     finally:

@@ -10,16 +10,16 @@ from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Chem.Draw import rdMolDraw2D
 
-from rxts.mapping import _mechanism_mols
-from rxts.structure import method_label
-from rxts.utils import describe
+from rxpath.mapping import _mechanism_mols
+from rxpath.structure import method_label
+from rxpath.utils import describe
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from PIL import Image
 
-    from rxts.structure import ReactionPath
+    from rxpath.structure import ReactionPath
 
 _FORMING = (0.05, 0.50, 0.45)  # bond forming
 _BREAKING = (0.55, 0.10, 0.15)  # bond breaking

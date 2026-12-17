@@ -14,7 +14,7 @@ import rxembed
 from rdkit import Chem
 from rdkit.Chem import rdForceFieldHelpers, rdMolTransforms
 
-from rxts.utils import FROM_COORDINATES, metal_atoms
+from rxpath.utils import FROM_COORDINATES, metal_atoms
 
 _MMFF_BOND_K = 143.9325  # kb [mdyn/A] * this -> kcal/mol/A^2
 _MMFF_BOND_CS = -2.0  # cubic stretch constant
@@ -57,7 +57,7 @@ def check_mmff(mol, what):
         return
     bad = untypeable_fragments(mol)
     detail = f" The trouble is with: {', '.join(bad)}." if bad else ""
-    raise ValueError(f"MMFF94 cannot assign parameters to the {what}.{detail} Use engine='gfnff' with rxts[ff].")
+    raise ValueError(f"MMFF94 cannot assign parameters to the {what}.{detail} Use engine='gfnff' with rxpath[ff].")
 
 
 # Match RDKit's pair terms so the reactive contributions can be replaced.
@@ -504,7 +504,7 @@ class GFNFFPotential(_ReactionPotential):
         metal_angle_source=None,
     ):
         """Build both endpoint fields with their topologies frozen, and the driving restraint between them."""
-        from rxts.gfnff import GFNFF
+        from rxpath.gfnff import GFNFF
 
         super().__init__(
             rea,
@@ -517,7 +517,7 @@ class GFNFFPotential(_ReactionPotential):
         )
 
         #: A conformational reaction (rotation, ring flip) changes no bonds -- no distance to drive.
-        #: What moves is a dihedral, driven instead. See `rxts.evb`.
+        #: What moves is a dihedral, driven instead. See `rxpath.evb`.
         self.torsion = torsion
 
         if not self.changing and torsion is None:
@@ -546,7 +546,7 @@ class GFNFFPotential(_ReactionPotential):
 
     def _endpoints(self, x):
         """Both topologies at one geometry. They are independent, so run them at once."""
-        from rxts.gfnff import UNUSABLE
+        from rxpath.gfnff import UNUSABLE
 
         if self._pool is None:
             endpoints = self.rea.energy_grad(x), self.pro.energy_grad(x)

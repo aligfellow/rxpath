@@ -5,15 +5,15 @@ from __future__ import annotations
 import argparse
 from importlib import import_module
 
-from rxts.ff import TransitionStateGuesser, set_verbose
-from rxts.mapping import split_reaction_smiles
-from rxts.xtb import METHODS
+from rxpath.ff import TransitionStateGuesser, set_verbose
+from rxpath.mapping import split_reaction_smiles
+from rxpath.xtb import METHODS
 
 
 def main() -> None:
     """Find a transition state guess for a reaction SMILES."""
     parser = argparse.ArgumentParser(
-        prog="rxts",
+        prog="rxpath",
         description="Transition state guess and reaction path from a reaction SMILES.",
     )
     parser.add_argument(
@@ -69,9 +69,9 @@ def main() -> None:
         except ModuleNotFoundError as error:
             if error.name != "plotprofile":
                 raise
-            raise ModuleNotFoundError("Plotting requires rxts[viz]; pip install 'rxts[viz]'") from error
+            raise ModuleNotFoundError("Plotting requires rxpath[viz]; pip install 'rxpath[viz]'") from error
 
-        from rxts.draw import bond_data, profile_data
+        from rxpath.draw import bond_data, profile_data
 
         # curviness=0 joins the points straight: a scan is data, and smoothing would draw points that
         # were never computed.

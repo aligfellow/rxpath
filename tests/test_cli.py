@@ -4,12 +4,12 @@ import sys
 
 import pytest
 
-from rxts import cli
+from rxpath import cli
 
 
 def _run(monkeypatch, *argv):
     """Drive `cli.main()` with an argv, returning the SystemExit it raised."""
-    monkeypatch.setattr(sys, "argv", ["rxts", *argv])
+    monkeypatch.setattr(sys, "argv", ["rxpath", *argv])
     with pytest.raises(SystemExit) as exit_info:
         cli.main()
     return exit_info.value
@@ -75,7 +75,7 @@ def _drive(monkeypatch, *argv):
 
     monkeypatch.setattr(cli, "TransitionStateGuesser", _Guesser)
     monkeypatch.setattr(cli, "set_verbose", lambda: None)
-    monkeypatch.setattr(sys, "argv", ["rxts", *argv, "--engine", "gfnff", "--multiplicity", "1"])
+    monkeypatch.setattr(sys, "argv", ["rxpath", *argv, "--engine", "gfnff", "--multiplicity", "1"])
     cli.main()
     return seen
 
@@ -95,7 +95,7 @@ def test_cli_writes_selected_surface(monkeypatch):
 
 def test_plot_requires_viz_extra(monkeypatch):
     monkeypatch.setitem(sys.modules, "plotprofile", None)
-    with pytest.raises(ModuleNotFoundError, match=r"rxts\[viz\]"):
+    with pytest.raises(ModuleNotFoundError, match=r"rxpath\[viz\]"):
         _drive(monkeypatch, "C[Br].[Cl-]>>C[Cl].[Br-]", "--plot")
 
 

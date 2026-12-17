@@ -23,7 +23,7 @@ import numpy as np
 import rxembed
 from rdkit import Chem
 
-from rxts.utils import describe, is_xyz_file, mol_from_xyz
+from rxpath.utils import describe, is_xyz_file, mol_from_xyz
 
 logger = logging.getLogger(__name__)
 
@@ -862,7 +862,7 @@ def _checked_pair(pair, n_atoms, parameter):
             raise ValueError(
                 f"{parameter} names atom index {index}, but this molecule has {n_atoms} atoms, so its "
                 f"indices run 0-{n_atoms - 1}. These are REACTANT atom indices, 0-based; if they came "
-                "from rxts.mechanisms() they are in ITS numbering, which for a multi-fragment "
+                "from rxpath.mechanisms() they are in ITS numbering, which for a multi-fragment "
                 "reaction is not the guesser's -- pass that entry's `smiles` instead."
             )
     return i, j
@@ -1288,14 +1288,14 @@ def map_smiles(
     if mechanism is None and strict and len(distinct) > 1:
         raise ValueError(
             f"This reaction is ambiguous on connectivity alone -- {len(distinct)} distinct "
-            "mechanisms change the same number of bonds. Call rxts.mechanisms() to see them, "
+            "mechanisms change the same number of bonds. Call rxpath.mechanisms() to see them, "
             "map the atoms you care about in the input SMILES, or pass mechanism=n to choose."
         )
     if mechanism is not None:
         if mechanism >= len(distinct):
             raise ValueError(
                 f"This reaction has {len(distinct)} distinct mechanism(s); there is no mechanism "
-                f"{mechanism}. Call rxts.mechanisms() to see them."
+                f"{mechanism}. Call rxpath.mechanisms() to see them."
             )
         chosen = distinct[mechanism]
 

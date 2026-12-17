@@ -14,8 +14,8 @@ import numpy as np
 from ase import Atoms
 from ase.calculators.calculator import BaseCalculator, Calculator, all_changes
 
-from rxts.utils import _bounded_map, _validate_declared_context, validate_cores
-from rxts.xtb import (
+from rxpath.utils import _bounded_map, _validate_declared_context, validate_cores
+from rxpath.xtb import (
     BOHR,
     EV_PER_KCAL,
     HARTREE_TO_KCAL,
@@ -58,7 +58,7 @@ def _attached_label(calculator):
 
 
 def _gxtb_provider(calculator):
-    """Return an rxts-owned GXTB, unwrapping only rxts' own counter wrapper."""
+    """Return an rxpath-owned GXTB, unwrapping only rxpath's own counter wrapper."""
     if isinstance(calculator, GXTB):
         return calculator
     if isinstance(calculator, _ExternalCalculator) and isinstance(calculator.calculator, GXTB):
@@ -372,7 +372,7 @@ class GXTB(Calculator):
             raise ValueError("xtb calculators do not support periodic ASE Atoms")
         if atoms is not None:
             contexts = [atoms.info]
-            reaction = atoms.info.get("rxts")
+            reaction = atoms.info.get("rxpath")
             if isinstance(reaction, dict):
                 contexts.append(reaction)
             for context in contexts:

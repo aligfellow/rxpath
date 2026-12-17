@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from ase import Atoms
 
 # Coordinate-perceived graphs are excluded from automatic MMFF typing.
-FROM_COORDINATES = "_rxts_from_coordinates"
+FROM_COORDINATES = "_rxpath_from_coordinates"
 
 # Transition metals handled by native coordination preparation.
 _TRANSITION_METALS = frozenset(range(21, 31)) | frozenset(range(39, 49)) | {57, 71} | frozenset(range(72, 81))

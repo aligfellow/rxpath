@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from ase import Atoms
 
-from rxts import scoring, xtb
-from rxts.scoring import GXTB, SolvatedGXTB, copy_atoms, make_calculator, observed_calculator
+from rxpath import scoring, xtb
+from rxpath.scoring import GXTB, SolvatedGXTB, copy_atoms, make_calculator, observed_calculator
 
 
 def test_native_score_keeps_ordered_failures():
@@ -50,7 +50,7 @@ def test_native_score_preserves_state_and_context():
     from ase import Atoms
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     contexts = []
 
@@ -240,7 +240,7 @@ def test_gxtb_default_ignores_path(registry, monkeypatch):
     ("metadata", "message"),
     [
         ({"charge": 1}, "Atoms declare charge=1"),
-        ({"rxts": {"multiplicity": 2}}, "Atoms declare multiplicity=2"),
+        ({"rxpath": {"multiplicity": 2}}, "Atoms declare multiplicity=2"),
     ],
 )
 def test_gxtb_refuses_mismatched_declared_ase_context(registry, metadata, message):
@@ -275,7 +275,7 @@ def test_owned_xtb_rejects_state_override(registry):
 
 
 def test_owned_xtb_solvent(registry):
-    from rxts.ff import TransitionStateGuesser
+    from rxpath.ff import TransitionStateGuesser
 
     calculator = SolvatedGXTB("water", charge=-1, multiplicity=1)
     result = scoring.score(_atoms(), method=calculator)
@@ -339,7 +339,7 @@ def test_composite_runs_cold_legs_and_shifts(registry):
 def test_external_counts_and_sharing():
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     class SeparateProperties(Calculator):
         implemented_properties = ("energy", "forces")
@@ -392,7 +392,7 @@ def test_composite_units_and_lifetime():
     from ase.calculators.calculator import Calculator, all_changes
     from ase.calculators.mixing import SumCalculator
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     reads = []
 
@@ -432,7 +432,7 @@ def test_instance_serializes_reads():
 
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     entered, release, second_read, second_started = Event(), Event(), Event(), Event()
 
@@ -474,7 +474,7 @@ def test_instance_serializes_reads():
 def test_serial_forces_snapshot_provider_buffer():
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     class BufferSurface(Calculator):
         implemented_properties = ("energy", "forces")

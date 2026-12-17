@@ -9,10 +9,10 @@ import pytest
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
-import rxts
-from rxts import structure as scan
-from rxts import xtb
-from rxts.structure import Geometry
+import rxpath
+from rxpath import structure as scan
+from rxpath import xtb
+from rxpath.structure import Geometry
 
 
 def _mol(smiles="CO", seed=1):
@@ -36,7 +36,7 @@ def test_geometry_requires_method():
 
 
 def test_ff_guess_keeps_surface_metadata():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
     tsg.n_lambda = 5
     path = tsg.find_transition_state(["C[Br]", "[Cl-]"], ["C[Cl]", "[Br-]"])
     path.metal_angle_k = 239.0
@@ -47,7 +47,7 @@ def test_ff_guess_keeps_surface_metadata():
 
     exported = [guess.to_atoms(), path.to_atoms()[path.peak_index()]]
     for atoms in exported:
-        context = atoms.info["rxts"]
+        context = atoms.info["rxpath"]
         assert context["metal_angle_k"] == path.metal_angle_k
         assert context["metal_angle_reference"] == path.metal_angle_reference
         assert context["charge"] == path.charge
@@ -63,23 +63,23 @@ def test_ff_guess_keeps_surface_metadata():
 
 
 def test_xyz_candidate_context(tmp_path):
-    g = _geometry(method="gfn2", origin="rxts TS guess, highest MMFF94 point, lambda=0.55")
+    g = _geometry(method="gfn2", origin="rxpath TS guess, highest MMFF94 point, lambda=0.55")
     comment = open(g.dump(tmp_path / "guess.xyz")).read().splitlines()[1]
-    assert comment.strip() == "rxts TS guess, highest MMFF94 point, lambda=0.55 charge=0 multiplicity=1"
+    assert comment.strip() == "rxpath TS guess, highest MMFF94 point, lambda=0.55 charge=0 multiplicity=1"
 
 
 def test_isotope_export():
     source = _geometry()
     source.mol.GetAtomWithIdx(0).SetIsotope(13)
     exported = source.to_atoms()
-    assert exported.info["rxts"]["isotopes"][0] == 13
+    assert exported.info["rxpath"]["isotopes"][0] == 13
     assert exported.get_masses()[0] == source.mol.GetAtomWithIdx(0).GetMass()
     np.testing.assert_array_equal(exported.positions, source.positions)
 
 
 @pytest.fixture(scope="module")
 def sn2():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
     tsg.n_lambda = 11
     return tsg.find_transition_state(["C[Br]", "[Cl-]"], ["C[Cl]", "[Br-]"])
 
@@ -169,7 +169,7 @@ def test_tblite_scores_without_binary(sn2, monkeypatch, caplog):
     monkeypatch.setattr(scan, "xtb_available", lambda: False)
     monkeypatch.setattr(xtb, "xtb_available", lambda: False)
 
-    with caplog.at_level(logging.INFO, logger="rxts"):
+    with caplog.at_level(logging.INFO, logger="rxpath"):
         scored = path.score(method="gfn2")
 
     assert not path.scored
@@ -184,7 +184,7 @@ def test_missing_xtb_error_names_install_hint(sn2, monkeypatch, caplog):
     path = copy.deepcopy(sn2)
     monkeypatch.setattr(scan, "xtb_available", lambda: False)
 
-    with caplog.at_level(logging.WARNING, logger="rxts"), pytest.warns(RuntimeWarning, match="NOT scored"):
+    with caplog.at_level(logging.WARNING, logger="rxpath"), pytest.warns(RuntimeWarning, match="NOT scored"):
         failed = path.score(method="gfnff")
     assert path.scored is False
     assert failed.scores.failures
@@ -195,7 +195,7 @@ def test_missing_xtb_error_names_install_hint(sn2, monkeypatch, caplog):
 
 @pytest.mark.skipif(not xtb.supports_gxtb(), reason="needs a g-xTB binary")
 def test_scoring_selects_qm_guess_without_changing_ff():
-    tsg = rxts.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
+    tsg = rxpath.TransitionStateGuesser(engine="auto", multiplicity=1, n_conformers=1, n_embed=0)
     tsg.n_lambda = 11
     path = tsg.find_transition_state("[I-].CCl>>[Cl-].CI")
 
@@ -226,7 +226,7 @@ def test_scoring_selects_qm_guess_without_changing_ff():
 def test_external_frame_scoring(sn2, monkeypatch, stiffness, combined):
     from ase.calculators.calculator import Calculator, all_changes
 
-    from rxts import CalculatorMethod
+    from rxpath import CalculatorMethod
 
     class Quadratic(Calculator):
         implemented_properties = ("energy", "forces")
@@ -268,9 +268,9 @@ def test_external_frame_scoring(sn2, monkeypatch, stiffness, combined):
     assert all(image.calc is None for image in exported)
     for image, positions in zip(exported, original, strict=True):
         np.testing.assert_array_equal(image.positions, positions)
-        assert image.info["rxts"]["mapping"] == path.mapping
-        assert image.info["rxts"]["qm_method"] == method.label
-        assert image.info["rxts"]["qm_solvent"] == "water"
+        assert image.info["rxpath"]["mapping"] == path.mapping
+        assert image.info["rxpath"]["qm_method"] == method.label
+        assert image.info["rxpath"]["qm_solvent"] == "water"
     guess = scored.guess()
     assert guess.method is method
     assert guess.label == method.label
@@ -291,7 +291,7 @@ def test_instance_scores_serially_and_keeps_frames(sn2):
 
         def calculate(self, atoms=None, properties=("energy", "forces"), system_changes=all_changes):
             super().calculate(atoms, properties, system_changes)
-            seen.append(copy.deepcopy(self.atoms.info["rxts"]))
+            seen.append(copy.deepcopy(self.atoms.info["rxpath"]))
             self.results = {"energy": float(np.sum(self.atoms.positions**2)), "forces": -2 * self.atoms.positions}
 
     path = copy.deepcopy(sn2)
@@ -299,7 +299,7 @@ def test_instance_scores_serially_and_keeps_frames(sn2):
     method = Surface()
     coordinates = [frame.positions.copy() for frame in path.frames]
     scored = path.score(method=method)
-    assert isinstance(scored.qm_method, rxts.CalculatorMethod)
+    assert isinstance(scored.qm_method, rxpath.CalculatorMethod)
     assert scored.qm_method.label == method.name
     assert scored.scored
     assert not path.scored
@@ -333,10 +333,10 @@ def test_failed_rescore_keeps_prior_profile(sn2):
             self.results = {"energy": float(np.sum(atoms.positions**2))}
 
     path = copy.deepcopy(sn2)
-    previous = rxts.CalculatorMethod("first physical surface", calculator=Surface())
+    previous = rxpath.CalculatorMethod("first physical surface", calculator=Surface())
     scored = path.score(previous)
     energies = scored.qm_energies.copy()
-    failed = rxts.CalculatorMethod("failed physical surface", calculator=Surface(fail=True))
+    failed = rxpath.CalculatorMethod("failed physical surface", calculator=Surface(fail=True))
     with pytest.warns(RuntimeWarning, match="frames failed"):
         unsuccessful = scored.score(failed)
     attempt = unsuccessful.scores

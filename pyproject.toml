@@ -3,8 +3,8 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rxts"
-version = "0.2.0"
+name = "rxpath"
+version = "0.3.0"
 description = "VeloxChem-derived reaction mapping and force-field TS guesses"
 authors = [{name = "Alister S. Goodfellow"}]
 readme = "README.md"
@@ -32,10 +32,10 @@ ff = ["gfnff @ git+https://github.com/pprcht/gfnff"]
 viz = ["plotprofile>=2.0.0", "xyzrender>=0.3"]
 
 [project.scripts]
-rxts = "rxts.cli:main"
+rxpath = "rxpath.cli:main"
 
 [project.urls]
-homepage = "https://github.com/aligfellow/rxts"
+homepage = "https://github.com/aligfellow/rxpath"
 
 [tool.setuptools.packages.find]
 where = ["src"]

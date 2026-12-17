@@ -1,4 +1,4 @@
-# rxts
+# rxpath
 
 Reaction mapping and force-field TS guesses, adapted from VeloxChem, with rxembed geometry construction for organic and metal reactions.
 
@@ -10,23 +10,23 @@ From a checkout:
 uv sync --extra ff
 ```
 
-The `ff` extra installs the **in-process GFN-FF library**, which rxts calls directly from Python. Its Git source build needs a Fortran compiler and BLAS/LAPACK; see [GFN-FF's build instructions](https://github.com/pprcht/gfnff#building-from-source). MMFF works without this extra. `just setup` also installs development tools and pre-commit hooks.
+The `ff` extra installs the **in-process GFN-FF library**, which rxpath calls directly from Python. Its Git source build needs a Fortran compiler and BLAS/LAPACK; see [GFN-FF's build instructions](https://github.com/pprcht/gfnff#building-from-source). MMFF works without this extra. `just setup` also installs development tools and pre-commit hooks.
 
-rxembed and GFN-FF come from Git; `uv.lock` records their exact commits. A workflow can install `rxts[ff]`. For the notebook's figures, use `uv sync --extra ff --extra viz`.
+rxembed and GFN-FF come from Git; `uv.lock` records their exact commits. A workflow can install `rxpath[ff]`. For the notebook's figures, use `uv sync --extra ff --extra viz`.
 
 ## Use
 
 ```python
-import rxts
+import rxpath
 
-guesser = rxts.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1)
+guesser = rxpath.TransitionStateGuesser(engine="gfnff", multiplicity=1, n_cores=1)
 paths = guesser.paths("CBr.[Cl-]>>CCl.[Br-]")  # one candidate path per endpoint pair
 path = paths.best()  # the lowest peak
 path.guess().dump("guess.xyz")
 path.dump("path.xyz")
 ```
 
-`guesser.find_transition_state(reaction)` returns `paths.best()` directly. From the shell, `rxts "CBr.[Cl-]>>CCl.[Br-]" --engine gfnff --multiplicity 1` writes `ts.xyz` and `ts_path.xyz`.
+`guesser.find_transition_state(reaction)` returns `paths.best()` directly. From the shell, `rxpath "CBr.[Cl-]>>CCl.[Br-]" --engine gfnff --multiplicity 1` writes `ts.xyz` and `ts_path.xyz`.
 
 To score every frame with a physical calculator:
 
@@ -35,7 +35,7 @@ scored = paths.score("gxtb")  # or "gfn2", or a configured ASE calculator
 scored.best().guess()
 ```
 
-Scoring returns new paths and leaves the FF ones as they were. Each scored path keeps its energies and any failures in `.scores`, and a path with failures cannot be selected. g-xTB needs the [g-xTB executable](https://github.com/grimme-lab/g-xtb) on PATH, or `rxts.set_xtb("/path/to/xtb")`.
+Scoring returns new paths and leaves the FF ones as they were. Each scored path keeps its energies and any failures in `.scores`, and a path with failures cannot be selected. g-xTB needs the [g-xTB executable](https://github.com/grimme-lab/g-xtb) on PATH, or `rxpath.set_xtb("/path/to/xtb")`.
 
 These are candidate geometries: a numerical peak verifies neither continuity nor a saddle point. `guess.to_atoms()` and `path.to_atoms()` hand off to ASE.
 
@@ -65,7 +65,7 @@ A metal endpoint must identify one coordination isomer; `reactant_geometry` and 
 
 ## Mapping
 
-`rxts.map_smiles(reaction)` returns the atom-mapped reaction SMILES, and `rxts.mechanisms(reaction)` lists every distinct mechanism with its bond changes. The [notebook](examples/quickstart.ipynb) covers organic and metal reactions, sampling, scoring, plotting and proton relays.
+`rxpath.map_smiles(reaction)` returns the atom-mapped reaction SMILES, and `rxpath.mechanisms(reaction)` lists every distinct mechanism with its bond changes. The [notebook](examples/quickstart.ipynb) covers organic and metal reactions, sampling, scoring, plotting and proton relays.
 
 ## Proton relays
 
@@ -73,7 +73,7 @@ To add a water relay:
 
 ```python
 reaction = "NC=O.O>>N.O=CO"
-routes = rxts.mechanisms(reaction, add_relay="O")
+routes = rxpath.mechanisms(reaction, add_relay="O")
 relay_path = guesser.find_transition_state(routes[0]["smiles"])
 ```
 
@@ -83,9 +83,9 @@ Water-assisted formamide hydrolysis, with forming bonds in green and breaking bo
 
 ![Water-assisted hydrolysis FF path](examples/images/relay_path.gif)
 
-Generate the drawing with `rxts.draw_mechanisms(routes[0]["smiles"]).save("changes.png")`. The [notebook](examples/quickstart.ipynb) uses xyzrender and Plotprofile directly for geometries, animations and energy profiles.
+Generate the drawing with `rxpath.draw_mechanisms(routes[0]["smiles"]).save("changes.png")`. The [notebook](examples/quickstart.ipynb) uses xyzrender and Plotprofile directly for geometries, animations and energy profiles.
 
-Inspect the routes before choosing one when several are returned. To use an unchanged water already present, call `rxts.mechanisms("NC=O.O.O>>N.O=CO.O", relay="O")`. `relay_map=99` selects a particular mapped protic atom. These options are mutually exclusive. Dot-separated requests such as `relay="O.O"` select a two-molecule chain; `relay_map=(99, 100)` specifies its identities and order. Ambiguous selections raise an error.
+Inspect the routes before choosing one when several are returned. To use an unchanged water already present, call `rxpath.mechanisms("NC=O.O.O>>N.O=CO.O", relay="O")`. `relay_map=99` selects a particular mapped protic atom. These options are mutually exclusive. Dot-separated requests such as `relay="O.O"` select a two-molecule chain; `relay_map=(99, 100)` specifies its identities and order. Ambiguous selections raise an error.
 
 ## Reference
 

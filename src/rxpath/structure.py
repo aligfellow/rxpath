@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from rdkit import Chem
 
-from rxts import scoring
-from rxts.scoring import CalculatorMethod, ScoreResult
-from rxts.utils import (
+from rxpath import scoring
+from rxpath.scoring import CalculatorMethod, ScoreResult
+from rxpath.utils import (
     bond_length,
     default_cores,
     describe,
@@ -22,7 +22,7 @@ from rxts.utils import (
     to_xyz,
     validate_cores,
 )
-from rxts.xtb import EV_PER_KCAL, METHODS, TbliteBackend, xtb_available
+from rxpath.xtb import EV_PER_KCAL, METHODS, TbliteBackend, xtb_available
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -69,7 +69,7 @@ class Geometry:
     multiplicity: int = 1
     solvent: str | None = None
     n_cores: int | None = None
-    origin: str = "rxts geometry, provenance not recorded"
+    origin: str = "rxpath geometry, provenance not recorded"
     mapping: list[int] | None = None  # Original product index -> reactant index, when available.
     endpoint_identity: tuple[dict[str, Any] | None, dict[str, Any] | None] = (None, None)
     metal_angle_k: float | None = None
@@ -85,7 +85,7 @@ class Geometry:
         isotopes = [atom.GetIsotope() for atom in self.mol.GetAtoms()]
         if any(isotopes):
             context["isotopes"] = isotopes
-        atoms.info["rxts"] = context | {"method": method_label(self.method), "position_unit": "angstrom"}
+        atoms.info["rxpath"] = context | {"method": method_label(self.method), "position_unit": "angstrom"}
         return atoms
 
     @property
@@ -242,7 +242,7 @@ class ReactionPath:
             method=self.method,
             solvent=solvent,
             origin=(
-                f"rxts TS guess, {what} in {solvent or 'gas phase'}, "
+                f"rxpath TS guess, {what} in {solvent or 'gas phase'}, "
                 f"lambda={frame.lam:.2f}, barrier {self.barrier():.1f} kcal/mol"
             ),
         )
@@ -261,9 +261,9 @@ class ReactionPath:
                 frame,
                 method=self.method,
                 solvent=self.solvent if self.scores is None else self.qm_solvent,
-                origin=f"rxts force-field frame {i}, lambda={frame.lam:.3f}",
+                origin=f"rxpath force-field frame {i}, lambda={frame.lam:.3f}",
             ).to_atoms()
-            image.info["rxts"].update(
+            image.info["rxpath"].update(
                 construction="ff_scan",
                 construction_method=self.engine,
                 frame_index=i,

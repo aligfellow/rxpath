@@ -8,7 +8,7 @@ description: VeloxChem-derived reaction mapping and force-field TS guesses
 github_user: aligfellow
 include_citation: false
 include_cli: true
-package_name: rxts
-project_name: rxts
+package_name: rxpath
+project_name: rxpath
 python_version: '3.12'
 year: '2026'

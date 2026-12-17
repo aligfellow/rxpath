@@ -1,7 +1,7 @@
 """xtb and tblite runners, method dispatch, units, and the solvated g-xTB composite.
 
 Runners return Hartree and Hartree/Bohr with gradient ``+dE/dx``. The ASE calculator in
-:mod:`rxts.scoring` converts once to eV and eV/angstrom forces.
+:mod:`rxpath.scoring` converts once to eV and eV/angstrom forces.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from weakref import finalize
 
 import numpy as np
 
-from rxts.utils import xyz_block
+from rxpath.utils import xyz_block
 
 BOHR = 0.52917721092  # A
 HARTREE_TO_KCAL = 627.5094740631
@@ -43,7 +43,7 @@ _XTB_PATH = None
 
 
 def set_xtb(path: str | Path | None) -> None:
-    """Point rxts at an xtb binary for the rest of the process. Precedence: this > $XTB_EXE > PATH."""
+    """Point rxpath at an xtb binary for the rest of the process. Precedence: this > $XTB_EXE > PATH."""
     global _XTB_PATH  # noqa: PLW0603 -- a process-wide binary path is a reasonable use of a module global
     _XTB_PATH = str(Path(path).expanduser()) if path else None
     supports_gxtb.cache_clear()
@@ -79,7 +79,7 @@ def _flags(method):
     if method == "gxtb" and not supports_gxtb():
         # Stock xtb can ignore this flag and run GFN2 successfully.
         raise RuntimeError(
-            f"{xtb_exe()} does not support --gxtb. Select a patched binary with rxts.set_xtb(...) "
+            f"{xtb_exe()} does not support --gxtb. Select a patched binary with rxpath.set_xtb(...) "
             "or XTB_EXE. To use GFN2, request method='gfn2'."
         )
     return METHODS[method]
@@ -173,7 +173,7 @@ class XtbBackend:
         self.multiplicity = multiplicity
         self.n_cores = n_cores
         self.timeout = timeout  # seconds per invocation; None leaves it unbounded
-        self._dir = tempfile.TemporaryDirectory(prefix="rxts-gxtb-")
+        self._dir = tempfile.TemporaryDirectory(prefix="rxpath-gxtb-")
         finalize(self, self._dir.cleanup)
         self.path = Path(self._dir.name)
         self.n_calls = 0  # xtb invocations

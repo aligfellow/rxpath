@@ -15,10 +15,10 @@ from weakref import finalize
 import numpy as np
 from rdkit import Chem
 
-from rxts.utils import to_xyz, xyz_block
+from rxpath.utils import to_xyz, xyz_block
 
 # Shared constants, parser and executable helpers; keep their definitions in xtb.py.
-from rxts.xtb import _ENERGY, _INSTALL_HINT, BOHR, HARTREE_TO_KCAL, _env, xtb_exe
+from rxpath.xtb import _ENERGY, _INSTALL_HINT, BOHR, HARTREE_TO_KCAL, _env, xtb_exe
 
 _TOPOLOGY_REUSED = "topology read from file successfully"
 
@@ -129,7 +129,7 @@ class _SubprocessGFNFF(GFNFF):
         self.exe = exe
 
         # The directory holds the force field: gfnff_topo lives in it.
-        self._dir = tempfile.TemporaryDirectory(prefix="rxts-gfnff-")
+        self._dir = tempfile.TemporaryDirectory(prefix="rxpath-gfnff-")
         finalize(self, self._dir.cleanup)
         self.path = Path(self._dir.name)
         (self.path / "in.xyz").write_text(to_xyz(mol))

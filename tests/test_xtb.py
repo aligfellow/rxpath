@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 from ase import Atoms
 
-from rxts import xtb
-from rxts.xtb import _flags
+from rxpath import xtb
+from rxpath.xtb import _flags
 
 
 def test_switching_binary_refreshes_capabilities(monkeypatch):
@@ -39,7 +39,7 @@ def test_runner_scratch_lifetime(monkeypatch, backend):
 
     from rdkit import Chem
 
-    from rxts import gfnff
+    from rxpath import gfnff
 
     monkeypatch.setattr(xtb, "xtb_exe", lambda: "xtb")
     monkeypatch.setattr(gfnff, "xtb_exe", lambda: "xtb")

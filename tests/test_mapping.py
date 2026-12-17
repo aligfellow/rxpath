@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 from rdkit import Chem
 
-from rxts import mapping
-from rxts.mapping import (
+from rxpath import mapping
+from rxpath.mapping import (
     Mechanism,
     _anchors,
     distinct_mechanisms,
@@ -42,7 +42,7 @@ def test_sn2_swaps_one_bond_for_another():
 
 
 def test_pericyclic_array_tracks_closed_ring():
-    from rxts.mapping import _pericyclic_array
+    from rxpath.mapping import _pericyclic_array
 
     # Two changing links plus four unchanged links form a synthetic six-node ring.
     mechanism = Mechanism([], frozenset({(2, 3)}), frozenset({(0, 1)}))
@@ -261,7 +261,7 @@ def test_named_bond_errors(caplog):
         map_reaction(rea, pro, breaking_bonds=[(0, 2)])
 
     before = rea.GetNumBonds()
-    with caplog.at_level(logging.WARNING, logger="rxts.mapping"):
+    with caplog.at_level(logging.WARNING, logger="rxpath.mapping"):
         mechanism, _ = map_reaction(rea, pro, forming_bonds=[(0, 1)])
     assert "already a bond" in caplog.text
     assert "breaking_bonds" in caplog.text
@@ -607,7 +607,7 @@ def test_mapping_needs_no_geometry_or_ff(monkeypatch):
     import sys
 
     for name in ("builder", "ff", "evb", "gfnff", "scoring"):
-        monkeypatch.setitem(sys.modules, f"rxts.{name}", None)
+        monkeypatch.setitem(sys.modules, f"rxpath.{name}", None)
     reactant, product = "CBr.[Cl-]", "CCl.[Br-]"
     reaction = f"{reactant}>>{product}"
     mapped = map_smiles(reaction, hydrogens=True)
